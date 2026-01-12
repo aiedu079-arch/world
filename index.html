@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나라이름 초성 퀴즈</title>
+    <style>
+        /* 폰트 및 기본 스타일 */
+        @import url('https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700;800&display=swap');
+
+        :root {
+            --bg-color: #e3f2fd; /* 하늘색 바탕 */
+            --point-color: #8bc34a; /* 연두색 포인트 */
+            --white: #ffffff;
+            --text-color: #333;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Nanum Gothic', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        #game-container {
+            width: 800px;
+            height: 600px;
+            background: var(--white);
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            position: relative;
+            padding: 40px;
+            box-sizing: border-box;
+            text-align: center;
+            border: 5px solid var(--point-color);
+        }
+
+        /* 메인 화면 */
+        .screen { display: none; height: 100%; flex-direction: column; justify-content: center; align-items: center; }
+        .active { display: flex; }
+
+        h1 { font-size: 3rem; color: #1976d2; margin-bottom: 20px; }
+        .illust-placeholder { font-size: 80px; margin-bottom: 20px; }
+
+        button {
+            padding: 15px 40px;
+            font-size: 1.5rem;
+            background-color: var(--point-color);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+        }
+
+        button:hover { transform: scale(1.1); }
+
+        /* 지도 진행 상황 (우측 상단) */
+        #map-progress {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 180px;
+            height: 120px;
+            background: #f9f9f9;
+            border: 2px dashed #ccc;
+            border-radius: 10px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            padding: 5px;
+            gap: 5px;
+        }
+
+        .continent-part {
+            background: #eee;
+            border-radius: 5px;
+            font-size: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #999;
+        }
+
+        .continent-part.unlocked {
+            background: var(--point-color);
+            color: white;
+            font-weight: bold;
+        }
+
+        /* 퀴즈 영역 */
+        .quiz-header { font-size: 1.2rem; color: #666; margin-bottom: 10px; }
+        .initials { font-size: 4rem; letter-spacing: 15px; color: var(--point-color); margin: 30px 0; }
+        .input-group { margin-top: 20px; }
+        input {
+            padding: 15px;
+            font-size: 1.2rem;
+            border: 3px solid var(--bg-color);
+            border-radius: 10px;
+            outline: none;
+            text-align: center;
+        }
+
+        /* 결과 화면 */
+        .final-map { font-size: 120px; margin: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <div id="map-progress">
+        <div class="continent-part" id="part-0">아시아</div>
+        <div class="continent-part" id="part-1">유럽</div>
+        <div class="continent-part" id="part-2">아프리카</div>
+        <div class="continent-part" id="part-3">북아메리카</div>
+        <div class="continent-part" id="part-4">남아메리카</div>
+        <div class="continent-part" id="part-5">오세아니아</div>
+    </div>
+
+    <div id="start-screen" class="screen active">
+        <div class="illust-placeholder">🌍👫</div>
+        <h1>나라이름 초성 퀴즈</h1>
+        <p>6대륙의 대표 나라 이름을 맞춰 지도를 완성해보세요!</p>
+        <button onclick="startGame()">시작하기</button>
+    </div>
+
+    <div id="quiz-screen" class="screen">
+        <div class="quiz-header" id="continent-name">대륙 이름</div>
+        <div class="initials" id="initial-display">ㄱㄴㄷ</div>
+        <div class="input-group">
+            <input type="text" id="answer-input" placeholder="정답을 입력하세요" autocomplete="off">
+            <br><br>
+            <button onclick="checkAnswer()">제출하기</button>
+        </div>
+    </div>
+
+    <div id="result-screen" class="screen">
+        <h1>축하합니다!</h1>
+        <div class="final-map">🗺️✨</div>
+        <p>6개 대륙의 지도를 모두 완성했습니다!</p>
+        <button onclick="location.reload()">다시 하기</button>
+    </div>
+</div>
+
+<script>
+    // 퀴즈 데이터
+    const quizData = [
+        { continent: "아시아", initial: "ㄷㅎㅁㄱ", answer: "대한민국" },
+        { continent: "유럽", initial: "ㅍㄹㅅ", answer: "프랑스" },
+        { continent: "아프리카", initial: "ㅇㅈㅌ", answer: "이집트" },
+        { continent: "북아메리카", initial: "ㅋㄴㄷ", answer: "캐나다" },
+        { continent: "남아메리카", initial: "ㅂㄹㅈ", answer: "브라질" },
+        { continent: "오세아니아", initial: "ㅎㅈ", answer: "호주" }
+    ];
+
+    let currentStep = 0;
+
+    // 게임 시작
+    function startGame() {
+        document.getElementById('start-screen').classList.remove('active');
+        document.getElementById('quiz-screen').classList.add('active');
+        showQuiz();
+    }
+
+    // 퀴즈 표시
+    function showQuiz() {
+        const quiz = quizData[currentStep];
+        document.getElementById('continent-name').innerText = `[${quiz.continent} 대륙]`;
+        document.getElementById('initial-display').innerText = quiz.initial;
+        document.getElementById('answer-input').value = '';
+        document.getElementById('answer-input').focus();
+    }
+
+    // 정답 확인
+    function checkAnswer() {
+        const userInput = document.getElementById('answer-input').value.trim();
+        const correctAnswer = quizData[currentStep].answer;
+
+        if (userInput === correctAnswer) {
+            alert("정답입니다! 대륙 조각을 획득했어요!");
+            
+            // 지도 조각 활성화
+            document.getElementById(`part-${currentStep}`).classList.add('unlocked');
+            
+            currentStep++;
+
+            if (currentStep < quizData.length) {
+                showQuiz();
+            } else {
+                showResult();
+            }
+        } else {
+            alert("다시 한번 생각해보세요!");
+        }
+    }
+
+    // 결과 화면
+    function showResult() {
+        document.getElementById('quiz-screen').classList.remove('active');
+        document.getElementById('result-screen').classList.add('active');
+    }
+
+    // 엔터키 지원
+    document.getElementById('answer-input').addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            checkAnswer();
+        }
+    });
+</script>
+
+</body>
+</html>
